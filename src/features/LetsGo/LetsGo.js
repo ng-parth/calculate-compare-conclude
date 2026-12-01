@@ -10,6 +10,7 @@ import {
     Card, Cascader,
     Col,
     Input,
+    Modal,
     notification,
     Radio,
     Row,
@@ -110,6 +111,15 @@ const LetsGo = props => {
             setRoutes(masterRouteRef.current.filter(route => !route.tags?.length))
         }
     }, [tagFilter]);
+    const handleSyncAll = () => {
+        Modal.confirm({
+            title: 'Sync All Status',
+            content: 'This will make parallel calls to sync all routes. Proceed?',
+            okText: 'Go Ahead',
+            cancelText: 'Cancel',
+            onOk: () => setSyncAllTime(getCurrentTime()),
+        });
+    };
     const postRouteTag = tagName => {
         if (!tagName) return notification.error({ message: 'Please enter tag name' });
         setLoading(true);
@@ -165,7 +175,7 @@ const LetsGo = props => {
             </Row></>}
             <br/>
             <Row gutter={[16, 16]}>
-                <Col span={24}><Button type="primary" icon={<SwapOutlined />} disabled={['ADD','ALL'].indexOf(tagFilter) > -1} onClick={() => setSyncAllTime(getCurrentTime())}>Sync All Status</Button></Col>
+                <Col span={24}><Button type="primary" icon={<SwapOutlined />} disabled={['ADD','ALL'].indexOf(tagFilter) > -1} onClick={handleSyncAll}>Sync All Status</Button></Col>
                 {routes?.length > 0 && routes?.map((route) => <Col {...colSpan} key={route.id}>
                     <RouteWidget route={route} key={route.id} lastUpdateTs={syncAllTime}/>
                 </Col>)}
