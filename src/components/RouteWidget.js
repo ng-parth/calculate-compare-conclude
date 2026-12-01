@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Card, Form, Input, Modal, notification, Typography} from "antd";
-import {EditOutlined, ExclamationCircleOutlined, LinkOutlined, SyncOutlined} from "@ant-design/icons";
-import {getCurrentTime, getRouteStatusApi, validateAndSortBuses} from "../redux/services/LetsGoService";
+import {Card, Dropdown, Form, Input, Menu, Modal, notification, Typography} from "antd";
+import {EditOutlined, EyeInvisibleOutlined, ExclamationCircleOutlined, LinkOutlined, MoreOutlined, SyncOutlined} from "@ant-design/icons";
+import {getCurrentTime, getRouteStatusApi, putRouteApi, validateAndSortBuses} from "../redux/services/LetsGoService";
 import ErrorReportingService from "../redux/services/ErrorReportingService";
 import moment from "moment/moment";
 import {Link} from "react-router-dom";
@@ -9,7 +9,7 @@ import {Link} from "react-router-dom";
 const {Meta} = Card;
 
 const RouteWidget = props => {
-    const { route, lastUpdateTs = null } = props;
+    const { route, lastUpdateTs = null, onHide } = props;
     const [loading, setLoading] = useState(false);
     const [lastUpdated, setLastUpdated] = useState(null);
     const [buses, setBuses] = useState([]);
@@ -77,13 +77,29 @@ const RouteWidget = props => {
             notification.error({ message: 'Fail to report discrepancy'});
         })
     }
+    const handleHide = () => {
+        Modal.confirm({
+            title: 'Hide Route',
+            content: `Hide "${route.title}" from the list?`,
+            okText: 'Hide',
+            okType: 'danger',
+            cancelText: 'Cancel',
+            onOk: () => putRouteApi({...route, status: false}).then(() => onHide?.(route.id)).catch(() => notification.error({message: 'Failed to hide route'})),
+        });
+    };
+
+    const overflowMenu = (
+        <Menu>
+            {(!route.defaultStopId || !route.webUrl) && <Menu.Item key="edit"><Link to={`/lets-go/rinfo/${route.id}`}><EditOutlined /> Edit</Link></Menu.Item>}
+            {route.defaultStopId && <Menu.Item key="report"><span style={{color: enableReportError ? '#f50' : '#aaa'}} onClick={reportDiscrepancy}><ExclamationCircleOutlined /> Report</span></Menu.Item>}
+            <Menu.Item key="hide"><span style={{color: '#f50'}} onClick={handleHide}><EyeInvisibleOutlined /> Hide</span></Menu.Item>
+        </Menu>
+    );
+
     const actions = [];
-    if (route.defaultStopId) {
-        actions.push(<SyncOutlined spin={loading} onClick={() => setLastUpdated(getCurrentTime())} style={{color: '#1677ff'}}/>);
-        actions.push(<ExclamationCircleOutlined key="report" style={{color: enableReportError ? '#f50' : '#e1e1e1'}} onClick={reportDiscrepancy}/>);
-    }
+    if (route.defaultStopId) actions.push(<SyncOutlined spin={loading} onClick={() => setLastUpdated(getCurrentTime())} style={{color: '#1677ff'}}/>);
     if (route.webUrl) actions.push(<a href={route.webUrl} rel="noopener noreferrer" target={"_blank"}><LinkOutlined style={{color: '#1677ff'}}/></a>);
-    if (!route.defaultStopId || !route.webUrl) actions.push(<Link to={`/lets-go/rinfo/${route.id}`}><EditOutlined style={{color: '#1677ff'}}/></Link>)
+    actions.push(<Dropdown overlay={overflowMenu} trigger={['click']}><MoreOutlined /></Dropdown>);
 
     return <>
         <Card
